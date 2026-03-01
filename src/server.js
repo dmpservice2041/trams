@@ -1,30 +1,17 @@
-const express = require('express');
+require('dotenv').config();
 const http = require('http');
-const config = require('./config');
-const { initSocket } = require('./socket');
-const { connectRabbitMQ } = require('./rabbitmq');
+const app = require('./app');
+const logger = require('./logger/logger');
+const ws = require('./config/websocket');
 
-const app = express();
+require('./config/db');
+require('./config/rabbitmq');
+
+const PORT = process.env.PORT || 5000;
 const server = http.createServer(app);
 
-// health check
-app.get('/', (req, res) => {
-    res.send('Worker is running');
-});
+ws.initWebSocket(server);
 
-initSocket(server);
-
-server.listen(config.port, async () => {
-    console.log(`Server started on http://localhost:${config.port}`);
-    await connectRabbitMQ();
-});
-
-// handle crashes
-process.on('unhandledRejection', (err) => {
-    console.error('Unhandled rejection:', err);
-});
-
-process.on('uncaughtException', (err) => {
-    console.error('Uncaught exception:', err);
-    process.exit(1);
+server.listen(PORT, () => {
+    logger.info(`Server running on port ${PORT}`);
 });
